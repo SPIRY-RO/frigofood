@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ro" data-title-en="Become a refrigerated carrier partner | Frigo Food Distribution" data-desc-en="Run refrigerated trucks in Europe? Share your fleet, preferred routes and temperature range for FTL and groupage freight between Romania and Europe.">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Devino partener transportator frigorific | Frigo Food Distribution</title>
+  <meta name="description" content="Ai camioane frigorifice? Înscrie flota pentru colaborări de transport frigorific FTL și grupaj între România și Europa. Primim și firme cu 1 până la 5 camioane.">
+  <!--ff:head-->
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+  <div id="site-header"></div>
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap page-hero__split">
+        <div>
+          <p class="crumbs"><a href="index.html"><span lang="ro">Acasă</span><span lang="en">Home</span></a> / <span lang="ro">Transportatori</span><span lang="en">Carriers</span></p>
+          <h1><span lang="ro">Devino partener Frigo Food Distribution</span><span lang="en">Become a Frigo Food Distribution partner</span></h1>
+          <p class="lead" lang="ro">Ai între 1 și 5 camioane frigorifice sau o flotă mai mare? Căutăm transportatori pentru curse cu produse refrigerate și congelate între România și restul Europei.</p>
+          <p class="lead" lang="en">Whether you run 1 to 5 refrigerated trucks or a larger fleet, we welcome carriers moving chilled and frozen food between Romania and the rest of Europe.</p>
+          <a class="btn btn--primary carrier-link" href="#fleet"><span lang="ro">Înscrie flota</span><span lang="en">Register your fleet</span></a>
+        </div>
+        <div class="photo"><img src="/css/carriers.jpg" width="900" height="675" fetchpriority="high" data-alt-ro="Semiremorci la rampele de încărcare" data-alt-en="Trailers at loading bays"></div>
+      </div>
+    </section>
+    <section class="section wrap carrier-grid">
+      <div>
+        <h2><span lang="ro">Pe ce rute ai capacitate?</span><span lang="en">Where do you have capacity?</span></h2>
+        <div lang="ro">
+          <p>Spune-ne unde încarci de obicei și pe ce trasee cauți marfă la retur. Organizăm curse de import și export, în regim de camion complet (FTL) și grupaj frigorific.</p>
+          <a href="rute.html">Vezi rutele europene</a>
+          <h3>După înscriere</h3>
+          <p>Comparăm rutele, echipamentele și temperaturile disponibile cu cerințele clienților. Când există o potrivire, te contactăm pentru a verifica documentele și a discuta tariful, programul și condițiile cursei.</p>
+          <p>Ne dorim colaborări recurente. Confirmăm fiecare cursă separat, în funcție de disponibilitate.</p>
+        </div>
+        <div lang="en">
+          <p>Tell us where you usually load and where you need return loads. We arrange full truckload (FTL) and refrigerated groupage shipments in both directions.</p>
+          <a href="rute.html">Explore our European routes</a>
+          <h3>After you apply</h3>
+          <p>We match your routes, equipment and temperature range to our customers’ requirements. When we find a match, we contact you to check your documents and discuss rates, timings and transport conditions.</p>
+          <p>We aim to build long-term partnerships. Each load is confirmed separately, subject to availability.</p>
+        </div>
+        <a href="mailto:office@frigofood.ro">office@frigofood.ro</a>
+      </div>
+      <div class="quote" id="fleet">
+        <h2><span lang="ro">Înscriere transportatori</span><span lang="en">Carrier registration</span></h2>
+        <form id="carrier" method="post" action="/api/quote">
+          <p class="quote__intro"><span lang="ro">Toate câmpurile sunt obligatorii.</span><span lang="en">All fields are required.</span></p>
+          <input type="hidden" name="kind" value="partner">
+          <input class="field--trap" name="website" tabindex="-1" aria-hidden="true" autocomplete="off">
+          <div class="fields">
+            <div class="field field--full"><label for="company-field"><span lang="ro">Denumirea societății</span><span lang="en">Company name</span></label>
+              <input id="company-field" name="company" required autocomplete="organization" maxlength="200">
+            </div>
+            <div class="field"><label for="country-field"><span lang="ro">Țara de înregistrare</span><span lang="en">Country of registration</span></label>
+              <input id="country-field" name="country" required autocomplete="country-name" maxlength="80">
+            </div>
+            <div class="field"><label for="vat-field"><span lang="ro">Cod fiscal / TVA</span><span lang="en">Tax ID / VAT number</span></label>
+              <input id="vat-field" name="vat" required maxlength="40">
+            </div>
+            <div class="field"><label for="fleet-field"><span lang="ro">Număr de vehicule</span><span lang="en">Number of vehicles</span></label>
+              <input id="fleet-field" name="fleet" required type="number" min="1" max="99999" inputmode="numeric">
+            </div>
+            <div class="field"><label for="vehicle-field"><span lang="ro">Tip de vehicule</span><span lang="en">Vehicle type</span></label>
+              <select id="vehicle-field" name="vehicle" required>
+                <option lang="ro" value="">Alege tipul</option><option lang="en" value="">Select type</option>
+                <option lang="ro" value="Trailer">Semiremorcă frigorifică</option><option lang="en" value="Trailer">Refrigerated trailer</option>
+                <option lang="ro" value="Truck">Camion frigorific</option><option lang="en" value="Truck">Refrigerated rigid truck</option>
+                <option lang="ro" value="Van">Autoutilitară frigorifică</option><option lang="en" value="Van">Refrigerated van</option>
+                <option lang="ro" value="Mixed">Flotă mixtă</option><option lang="en" value="Mixed">Mixed fleet</option>
+              </select>
+            </div>
+            <div class="field field--full"><label for="routes-field"><span lang="ro">Rute preferate</span><span lang="en">Preferred routes</span></label>
+              <textarea id="routes-field" name="routes" required maxlength="600" data-placeholder-ro="Rotterdam → București, Arad → Milano" data-placeholder-en="Rotterdam → Bucharest, Arad → Milan"></textarea>
+            </div>
+            <div class="field field--full"><label for="range-field"><span lang="ro">Interval de temperatură disponibil (°C)</span><span lang="en">Available temperature range (°C)</span></label>
+              <input id="range-field" name="range" required placeholder="-25 °C / +25 °C" maxlength="80">
+            </div>
+            <div class="field field--full"><label for="person-field"><span lang="ro">Persoană de contact</span><span lang="en">Contact name</span></label>
+              <input id="person-field" name="person" required autocomplete="name" maxlength="200">
+            </div>
+            <div class="field"><label for="email-field"><span lang="ro">E-mail</span><span lang="en">Email</span></label>
+              <input id="email-field" name="email" required type="email" autocomplete="email" maxlength="200">
+            </div>
+            <div class="field"><label for="phone-field"><span lang="ro">Telefon / WhatsApp</span><span lang="en">Phone / WhatsApp</span></label>
+              <input id="phone-field" name="phone" required type="tel" autocomplete="tel" minlength="6" maxlength="40">
+            </div>
+          </div>
+          <label class="consent"><input type="checkbox" name="consent" required>
+            <span lang="ro">Sunt de acord cu prelucrarea datelor pentru analiza cererii, conform <a href="confidentialitate.html">politicii de confidențialitate</a>.</span>
+            <span lang="en">I agree to the processing of my data to assess my application as described in the <a href="confidentialitate.html">privacy policy</a>.</span>
+          </label>
+          <button type="submit" class="btn btn--primary" disabled><span lang="ro">Devino partener</span><span lang="en">Become a partner</span></button>
+          <noscript><span lang="ro">Trimite detaliile la office@frigofood.ro.</span><span lang="en">Email your details to office@frigofood.ro.</span></noscript>
+          <div class="quote__alert" role="alert" hidden></div>
+        </form>
+        <p hidden tabindex="-1" role="status"><span lang="ro">Mulțumim! Am primit cererea de parteneriat. Te contactăm când identificăm o cursă potrivită.</span><span lang="en">Thank you! We’ve received your application. We’ll contact you when we find a suitable load.</span></p>
+      </div>
+    </section>
+  </main>
+  <div id="site-footer"></div>
+</body>
+</html>

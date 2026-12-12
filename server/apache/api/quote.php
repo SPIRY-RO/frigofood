@@ -62,6 +62,20 @@ $FIELDS = [
   'notes' => ['Observații', false, 3000],
 ];
 
+$partner = ($body['kind'] ?? '') === 'partner';
+if ($partner) {
+  $TO = getenv('PARTNER_TO') ?: $TO;
+  $FIELDS = [
+    'company' => $FIELDS['company'],
+    'country' => ['Țara', true, 80],
+    'vat' => ['Cod fiscal / VAT', true, 40],
+    'fleet' => ['Număr vehicule', true, 5, 'fleet'],
+    'vehicle' => ['Tip vehicule', true, 10, 'vehicle'],
+    'routes' => ['Rute preferate', true, 600],
+    'range' => ['Temperaturi', true, 80],
+    'person' => $FIELDS['person'], 'email' => $FIELDS['email'], 'phone' => $FIELDS['phone'],
+  ];
+}
 $d = [];
 $invalid = [];
 foreach ($FIELDS as $name => $f) {
@@ -74,17 +88,19 @@ foreach ($FIELDS as $name => $f) {
   if (mb_strlen($v) > $f[2]) $invalid[] = $name;
   elseif ($kind === 'email' && !filter_var($v, FILTER_VALIDATE_EMAIL)) $invalid[] = $name;
   elseif ($kind === 'phone' && !preg_match('/^[+()\d\s.\/-]{6,40}$/', $v)) $invalid[] = $name;
+  elseif ($kind === 'vehicle' && !in_array($v, ['Trailer', 'Truck', 'Van', 'Mixed'], true)) $invalid[] = $name;
+  elseif ($kind === 'fleet' && !(ctype_digit($v) && $num >= 1 && $num <= 99999)) $invalid[] = $name;
   elseif ($kind === 'mode' && !in_array($v, ['FTL', 'Grupaj'], true)) $invalid[] = $name;
   elseif ($kind === 'date' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) $invalid[] = $name;
   elseif ($kind === 'int' && !(ctype_digit($v) && $num >= 1 && $num <= 1000)) $invalid[] = $name;
   elseif ($kind === 'number' && !(preg_match('/^\d+([.,]\d+)?$/', $v) && $num >= 1 && $num <= 100000)) $invalid[] = $name;
 }
-if ($d['loadDate'] && $d['deliverBy'] && $d['deliverBy'] < $d['loadDate']) $invalid[] = 'deliverBy';
+if (!$partner && $d['loadDate'] && $d['deliverBy'] && $d['deliverBy'] < $d['loadDate']) $invalid[] = 'deliverBy';
 $consent = $body['consent'] ?? null;
 if ($consent !== true && $consent !== 'on') $invalid[] = 'consent';
 if ($invalid) out(400, ['error' => 'invalid', 'fields' => array_values(array_unique($invalid))]);
 
-$subject = mb_substr("Cerere ofertă {$d['mode']}: {$d['fromCity']}, {$d['fromCountry']} → {$d['toCity']}, {$d['toCountry']} ({$d['loadDate']})", 0, 250);
+$subject = $partner ? oneLine('În atenția lui Costi | Partener transport: ' . $d['company']) : mb_substr("Cerere ofertă {$d['mode']}: {$d['fromCity']}, {$d['fromCountry']} → {$d['toCity']}, {$d['toCountry']} ({$d['loadDate']})", 0, 250);
 $lines = [];
 foreach ($FIELDS as $name => $f) $lines[] = $f[0] . ': ' . ($d[$name] !== '' ? $d[$name] : '-');
 $lines[] = 'Limba formularului: ' . (($body['lang'] ?? '') === 'en' ? 'EN' : 'RO');

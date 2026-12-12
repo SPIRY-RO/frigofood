@@ -41,10 +41,21 @@ const clean = (v) => String(v ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\
 const oneLine = (v) => v.replace(/[\r\n]+/g, ' ');
 const esc = (v) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+const PARTNER_FIELDS = {
+  company: FIELDS.company,
+  country: { label: 'Țara', required: true, max: 80 },
+  vat: { label: 'Cod fiscal / VAT', required: true, max: 40 },
+  fleet: { label: 'Număr vehicule', required: true, kind: 'int', min: 1, maxValue: 99999, max: 5 },
+  vehicle: { label: 'Tip vehicule', required: true, oneOf: ['Trailer', 'Truck', 'Van', 'Mixed'] },
+  routes: { label: 'Rute preferate', required: true, max: 600 },
+  range: { label: 'Temperaturi', required: true, max: 80 },
+  person: FIELDS.person, email: FIELDS.email, phone: FIELDS.phone,
+};
+
 export function validate(body) {
   const data = {};
   const invalid = [];
-  for (const [name, f] of Object.entries(FIELDS)) {
+  for (const [name, f] of Object.entries(body.kind === 'partner' ? PARTNER_FIELDS : FIELDS)) {
     let v = clean(body[name]);
     if (name !== 'special' && name !== 'notes') v = oneLine(v);
     data[name] = v;
@@ -63,8 +74,9 @@ export function validate(body) {
 }
 
 export function composeEmail(d, lang) {
-  const subject = oneLine(`Cerere ofertă ${d.mode}: ${d.fromCity}, ${d.fromCountry} → ${d.toCity}, ${d.toCountry} (${d.loadDate})`).slice(0, 250);
-  const rows = Object.entries(FIELDS).map(([name, f]) => [f.label, d[name] || '-']);
+  const partner = 'fleet' in d;
+  const subject = partner ? oneLine(`În atenția lui Costi | Partener transport: ${d.company}`) : oneLine(`Cerere ofertă ${d.mode}: ${d.fromCity}, ${d.fromCountry} → ${d.toCity}, ${d.toCountry} (${d.loadDate})`).slice(0, 250);
+  const rows = Object.entries(partner ? PARTNER_FIELDS : FIELDS).map(([name, f]) => [f.label, d[name] || '-']);
   rows.push(['Limba formularului', lang === 'en' ? 'EN' : 'RO']);
   const text = rows.map(([k, v]) => `${k}: ${v}`).join('\n');
   const html = `<table cellpadding="6" style="border-collapse:collapse;font:14px Arial,sans-serif">${rows
@@ -117,7 +129,7 @@ export default async function handler(req, res) {
   try {
     const info = await mailer.sendMail({
       from: `"Formular frigofood.ro" <${from}>`,
-      to: process.env.QUOTE_TO || 'office@frigofood.ro',
+      to: (body.kind === 'partner' && process.env.PARTNER_TO) || process.env.QUOTE_TO || 'office@frigofood.ro',
       replyTo: `"${oneLine(data.person).replace(/"/g, '')}" <${data.email}>`,
       subject,
       text,

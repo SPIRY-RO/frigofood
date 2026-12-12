@@ -31,7 +31,7 @@ function initHeader() {
   toggle.addEventListener('click', () => setMenu(!nav.classList.contains('is-open')));
   // Links to a section of the same page would otherwise leave the menu covering it.
   nav.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
-  matchMedia('(min-width: 1081px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
+  matchMedia('(min-width: 1180px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
 
   // Mobile "Call" button: a list of numbers that closes on outside tap or Escape.
   const sheet = document.querySelector('.callsheet');
@@ -428,3 +428,58 @@ initHeader();
 document.querySelectorAll('[data-trailer]').forEach(renderTrailer);
 document.querySelectorAll('[data-route-board]').forEach(renderRouteBoard);
 document.querySelectorAll('[data-quote-form]').forEach(renderQuoteForm);
+
+function initCarrierForm() {
+  const form = document.getElementById('carrier');
+  if (!form) return;
+  const startedAt = Date.now();
+  const button = form.querySelector('button');
+  const label = button.textContent;
+  const error = form.querySelector('[role=alert]');
+  const done = form.nextElementSibling;
+  button.disabled = false;
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (button.disabled) return;
+    button.disabled = true;
+    button.textContent = t('Se trimite…', 'Sending…');
+    error.hidden = true;
+    const body = { ...Object.fromEntries(new FormData(form)), lang: LANG, startedAt };
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body), signal: AbortSignal.timeout(25000),
+      });
+      const result = await response.json();
+      if (response.ok && result.ok) {
+        form.hidden = true;
+        done.hidden = false;
+        done.focus();
+        return;
+      }
+      const invalid = form.elements.namedItem(result.fields?.[0]);
+      if (invalid) {
+        invalid.setCustomValidity(t('Verifică acest câmp.', 'Please check this field.'));
+        invalid.addEventListener('input', () => invalid.setCustomValidity(''), { once: true });
+        invalid.reportValidity();
+        return;
+      }
+      throw new Error(result.error);
+    } catch (e) {
+      error.textContent = e.message === 'too_fast'
+        ? t('Așteaptă câteva secunde și încearcă din nou.', 'Wait a few seconds and try again.')
+        : t('Trimiterea nu a fost confirmată. Scrie-ne la ', 'Submission not confirmed. Please email ');
+      if (e.message !== 'too_fast') {
+        const link = document.createElement('a');
+        link.href = 'mailto:' + C.email;
+        link.textContent = C.email;
+        error.append(link);
+      }
+      error.hidden = false;
+    } finally {
+      button.disabled = false;
+      button.textContent = label;
+    }
+  });
+}
+initCarrierForm();

@@ -95,6 +95,7 @@ const NAV = [
   ['grupaj-frigorific.html', 'Grupaj frigorific', 'Groupage'],
   ['rute.html', 'Rute', 'Routes'],
   ['despre-noi.html', 'Despre noi', 'About us'],
+  ['devino-partener.html', 'Devino partener', 'Become a partner'],
   ['contact.html', 'Contact', 'Contact'],
 ];
 
@@ -499,6 +500,15 @@ function buildPage(page, lang) {
   }
   const title = html.match(/<title>([^<]*)<\/title>/)[1];
   const desc = (html.match(/<meta name="description" content="([^"]*)">/) || [])[1] || '';
+  if (page === 'devino-partener.html') {
+    html = html.replace('</head>', ld({
+      '@context': 'https://schema.org', '@type': 'WebPage', name: title,
+      description: desc, inLanguage: lang, url: BASE + url(page, lang),
+      publisher: { '@id': ORG_ID, '@type': 'Organization', name: C.company },
+      audience: { '@type': 'BusinessAudience', audienceType: lang === 'ro'
+        ? 'Transportatori frigorifici europeni' : 'European refrigerated road carriers' },
+    }) + '\n</head>');
+  }
   const indexable = !/name="robots" content="noindex"/.test(html);
   html = html
     .replace('<!--ff:head-->', headExtras(lang, page, title, desc, indexable && page !== '404.html'))
@@ -594,6 +604,7 @@ ${link('transport-ftl.html', 'en', 'Refrigerated FTL transport')}
 ${link('grupaj-frigorific.html', 'en', 'Refrigerated groupage')}
 ${link('rute.html', 'en', 'All routes')}
 ${link('despre-noi.html', 'en', 'About us')}
+${link('devino-partener.html', 'en', 'Become a partner: European refrigerated carriers, including fleets of 1 to 5 trucks')}
 ${link('contact.html', 'en', 'Contact and quote request')}
 
 ## Routes (English)
@@ -604,6 +615,7 @@ ${link('index.html', 'ro', 'Acasă')}
 ${link('transport-ftl.html', 'ro', 'Transport frigorific FTL')}
 ${link('grupaj-frigorific.html', 'ro', 'Grupaj frigorific')}
 ${link('rute.html', 'ro', 'Rute')}
+${link('devino-partener.html', 'ro', 'Devino partener: înscriere transportatori frigorifici europeni')}
 ${link('contact.html', 'ro', 'Contact și cerere de ofertă')}
 ${ROUTES.countries.map((c) => link(c.file, 'ro', `Transport frigorific ${c.ro} ⇄ România`)).join('\n')}
 

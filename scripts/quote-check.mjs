@@ -54,3 +54,16 @@ for (let i = 0; i < 6; i++) codes.push((await call(valid, sameIp)).code);
 assert.deepEqual(codes, [200, 200, 200, 200, 200, 429]);
 
 console.log('quote-check: all assertions passed');
+
+const partner = { ...valid, kind: 'partner', country: 'NL', vat: 'NL123', fleet: '3',
+  vehicle: 'Trailer', routes: 'NL → RO', range: '-20 / +4' };
+process.env.PARTNER_TO = 'carrier@example.test';
+const application = await call(partner);
+assert.equal(application.code, 200);
+assert.equal(application.payload.preview.to[0].address, process.env.PARTNER_TO);
+assert.match(application.payload.preview.subject, /Costi/);
+assert.ok(application.payload.preview.text.includes(partner.routes));
+for (const changes of [{ fleet: '0' }, { vehicle: 'other' }, { consent: false }, { vat: '' }]) {
+  assert.equal((await call({ ...partner, ...changes })).code, 400);
+}
+console.log('partner-check: all assertions passed');

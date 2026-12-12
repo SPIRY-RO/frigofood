@@ -39,3 +39,12 @@ The archive has two folders; pick the one that matches the hosting.
 **`vercel-hosting/`**: `npm install`, `npx vercel --prod`, then add the four `SMTP_*` variables above in Vercel (Production) and redeploy. `/api/quote` should show `"mail":"configured"`.
 
 Content is edited in `vercel-hosting/` (see its `README.md`); `npm run package` rebuilds both folders.
+
+### Carrier applications / Devino partener
+Both languages use POST /api/quote with kind=partner. Vercel uses SMTP;
+Apache uses the existing PHP mail handler and .htaccess rewrite.
+Set PARTNER_TO on the server for direct delivery to Costi. If unset, applications
+go to the quote inbox (default office@frigofood.ro) with Costi in the subject.
+Build the Apache copy with SITE_BASE=https://www.frigofood.ro node build.mjs
+(or substitute the public origin without trailing slash). Include sitemap.xml,
+robots.txt, llms.txt, css/carriers.jpg and both languages. Test delivery after setup.
