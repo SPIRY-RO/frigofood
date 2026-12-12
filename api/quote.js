@@ -73,16 +73,104 @@ export function validate(body) {
   return { data, invalid: [...new Set(invalid)] };
 }
 
+// Fixed CSV columns, including empty optional fields. Treat formula-like input as text.
+function imports(values, language, partner) {
+  const csvCell = (v) => {
+    const safe = /^[\s\uFEFF]*[=+@-]/u.test(v) ? "'" + v : v;
+    return '"' + safe.replace(/"/g, '""') + '"';
+  };
+  const headers = partner ? {
+    company: 'Companie', country: 'Țara înregistrării',
+    vat: 'Cod fiscal / TVA', fleet: 'Vehicule (buc.)',
+    vehicle: 'Tip vehicule', range: 'Interval de temperatură',
+    routes: 'Rute preferate', person: 'Persoană de contact',
+    phone: 'Telefon', email: 'E-mail',
+  } : {
+    mode: 'Tip transport', loadDate: 'Data încărcării',
+    fromCity: 'Încărcare · localitate', fromCountry: 'Încărcare · țară',
+    fromPostcode: 'Încărcare · cod poștal', deliverBy: 'Data livrării dorite',
+    toCity: 'Descărcare · localitate', toCountry: 'Descărcare · țară',
+    toPostcode: 'Descărcare · cod poștal', goods: 'Marfă',
+    temp: 'Temperatură solicitată', pallets: 'Paleți (buc.)',
+    weight: 'Greutate (kg)', palletSize: 'Dimensiuni paleți',
+    company: 'Companie', person: 'Persoană de contact',
+    phone: 'Telefon', email: 'E-mail',
+    special: 'Cerințe speciale', notes: 'Observații',
+  };
+  const row = Object.keys(headers).map((key) => {
+    const value = values[key] || '';
+    return key === 'weight' ? value.replace('.', ',') : value;
+  });
+  const csv = '\uFEFF' + [
+    [...Object.values(headers), 'Limba formularului'],
+    [...row, language],
+  ].map((cells) => cells.map(csvCell).join(';')).join('\r\n') + '\r\n';
+  const card = (v) => oneLine(v).replace(/[\\;,]/g, '\\$&');
+  const name = card(values.person);
+  const vcf = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:' + name, 'N:' + name + ';;;;',
+    'ORG:' + card(values.company), 'TEL;TYPE=WORK,VOICE:' + values.phone.replace(/[^+0-9]/g, ''),
+    'EMAIL;TYPE=INTERNET,WORK:' + card(values.email), 'END:VCARD', ''].join('\r\n');
+  return [
+    { filename: partner ? 'partener.csv' : 'oferta.csv', content: csv, contentType: 'text/csv; charset=utf-8' },
+    { filename: 'contact.vcf', content: vcf, contentType: 'text/vcard; charset=utf-8' },
+  ];
+}
+
 export function composeEmail(d, lang) {
   const partner = 'fleet' in d;
   const subject = partner ? oneLine(`În atenția lui Costi | Partener transport: ${d.company}`) : oneLine(`Cerere ofertă ${d.mode}: ${d.fromCity}, ${d.fromCountry} → ${d.toCity}, ${d.toCountry} (${d.loadDate})`).slice(0, 250);
-  const rows = Object.entries(partner ? PARTNER_FIELDS : FIELDS).map(([name, f]) => [f.label, d[name] || '-']);
-  rows.push(['Limba formularului', lang === 'en' ? 'EN' : 'RO']);
-  const text = rows.map(([k, v]) => `${k}: ${v}`).join('\n');
-  const html = `<table cellpadding="6" style="border-collapse:collapse;font:14px Arial,sans-serif">${rows
-    .map(([k, v]) => `<tr><td style="color:#4b5a6e;border-bottom:1px solid #e3e8ef">${esc(k)}</td><td style="border-bottom:1px solid #e3e8ef"><b>${esc(v).replace(/\n/g, '<br>')}</b></td></tr>`)
-    .join('')}</table>`;
-  return { subject, text, html };
+  const title = partner ? 'Cerere de parteneriat' : 'Cerere de ofertă';
+  const heading = partner ? d.company : `${d.fromCity} → ${d.toCity}`;
+  const vehicle = { Trailer: 'Semiremorcă frigorifică', Truck: 'Camion frigorific', Van: 'Autoutilitară frigorifică', Mixed: 'Flotă mixtă' };
+  const values = { ...d, vehicle: vehicle[d.vehicle] };
+  const fields = partner ? PARTNER_FIELDS : FIELDS;
+  const contact = ['Contact', ['company', 'person', 'phone', 'email']];
+  const sections = partner ? [
+    contact, ['Înregistrare', ['country', 'vat']],
+    ['Flotă și disponibilitate', ['fleet', 'vehicle', 'range', 'routes']],
+  ] : [
+    ['Transport', ['mode', 'fromCity', 'fromCountry', 'fromPostcode', 'loadDate',
+      'toCity', 'toCountry', 'toPostcode', 'deliverBy']],
+    ['Marfă', ['goods', 'temp', 'pallets', 'palletSize', 'weight']],
+    ['Instrucțiuni', ['special', 'notes']], contact,
+  ];
+  const language = lang === 'en' ? 'EN' : 'RO';
+  const summary = partner ? [d.fleet + ' veh.', values.vehicle, d.range]
+    : [d.mode, d.loadDate, d.weight + ' kg', d.temp];
+  const lines = [title + ' | ' + language, heading];
+  let rows = '';
+  for (const [section, keys] of sections) {
+    const filled = keys.filter((key) => values[key]);
+    if (!filled.length) continue;
+    lines.push('', section.toUpperCase());
+    rows += `<tr><th colspan="2" style="background:#eef4fb;color:#0066cc;padding:12px 16px;text-align:left">${section}</th></tr>`;
+    for (const key of filled) {
+      const label = fields[key].label;
+      const value = values[key];
+      lines.push(`${label}: ${value}`);
+      const href = key === 'email' ? 'mailto:' + encodeURIComponent(value).replace('%40', '@')
+        : key === 'phone' ? 'tel:' + value.replace(/[^+0-9]/g, '') : '';
+      const safe = esc(value).replace(/\r\n?|\n/g, '<br>');
+      const content = href ? `<a style="color:#0066cc" href="${esc(href)}">${safe}</a>` : safe;
+      rows += `<tr><td width="40%" valign="top" style="padding:10px 16px;color:#49617b;border-bottom:1px solid #e3e8ef">${label}</td><td valign="top" style="padding:10px 16px;border-bottom:1px solid #e3e8ef;font-weight:bold">${content}</td></tr>`;
+    }
+  }
+  const text = lines.join('\n');
+  const html = `<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;background:#f2f6fb;padding:12px">
+<table align="center" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;table-layout:fixed;border-collapse:collapse;font:15px/1.45 Arial,sans-serif;color:#061e3c;background:white;overflow-wrap:anywhere;word-break:break-word">
+<tr><td colspan="2" style="background:#061e3c;color:white;padding:22px 16px;border-top:4px solid #0066cc">
+<div style="font-size:12px;letter-spacing:1px;color:#b5dfff">FRIGO FOOD DISTRIBUTION</div>
+<div style="margin-top:16px">${title} · ${language}</div>
+<strong style="font-size:23px">${esc(heading)}</strong>
+<div style="margin-top:8px;color:#d4e8ff">${esc(summary.join(' · '))}</div></td></tr>
+${rows}
+<tr><td colspan="2" style="padding:18px 16px;background:#eef4fb">
+<strong>Text pentru copiere</strong>
+<div style="color:#49617b;font-size:13px;margin:6px 0">Selectează textul de mai jos și apasă Ctrl+C sau ⌘C. Pentru Excel, folosește fișierul CSV atașat.</div>
+<div style="background:white;padding:14px;margin-top:8px;font:14px/1.5 Arial,sans-serif;white-space:normal;-moz-user-select:all;user-select:all">${esc(text).replace(/\r\n?|\n/g, '<br>')}</div>
+</td></tr></table></body></html>`;
+  return { subject, text, html, attachments: imports(values, language, partner) };
 }
 
 function transport() {
@@ -124,7 +212,7 @@ export default async function handler(req, res) {
   const mailer = transport();
   if (!mailer) return res.status(503).json({ error: 'not_configured' });
 
-  const { subject, text, html } = composeEmail(data, body.lang);
+  const { subject, text, html, attachments } = composeEmail(data, body.lang);
   const from = process.env.QUOTE_FROM || process.env.SMTP_USER || 'office@frigofood.ro';
   try {
     const info = await mailer.sendMail({
@@ -133,7 +221,7 @@ export default async function handler(req, res) {
       replyTo: `"${oneLine(data.person).replace(/"/g, '')}" <${data.email}>`,
       subject,
       text,
-      html,
+      html, attachments,
     });
     return res.status(200).json(process.env.QUOTE_DRY_RUN === '1' ? { ok: true, preview: JSON.parse(info.message) } : { ok: true });
   } catch (err) {

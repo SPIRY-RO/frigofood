@@ -16,6 +16,7 @@ cp -R public "$OUT/classic-hosting"
 cp -R server/apache/. "$OUT/classic-hosting/"
 node build.mjs
 
+cp server/tools/fisa-operator.html "$OUT/Fisa-operator.html"
 cp DEPLOY.md "$OUT/CITESTE-MA.md"
 find exports/stage -name '.DS_Store' -delete
 (cd exports/stage && zip -qr ../frigofood-website.zip frigofood-website)

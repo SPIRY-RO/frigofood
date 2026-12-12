@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ro">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Fișă operator | Frigo Food Distribution</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff4fa;color:#061e3c;font:16px/1.5 system-ui,sans-serif}
+main{width:min(920px,94%);margin:4vh auto}header{background:#061e3c;color:white;border-radius:20px;padding:clamp(20px,4vw,36px)}
+small{font-size:12px;letter-spacing:1.6px;color:#afd7ff;font-weight:700}h1{font-size:clamp(26px,4vw,38px);line-height:1.1;margin:20px 0 12px;overflow-wrap:anywhere}p{margin:8px 0 20px}
+button{border:0;background:#0066cc;color:white;font:inherit;font-weight:600;cursor:pointer;padding:11px 16px;border-radius:9px}
+button:hover{background:#004e9e}button:focus-visible{outline:3px solid #61beff;outline-offset:3px}
+#all{background:white;color:#004e9e}#status{margin:12px 4px;color:#294a69}#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:16px;align-items:start}
+section{padding:21px;border-radius:16px;background:white;border:1px solid #dfe8f3}h2{display:flex;align-items:center;justify-content:space-between;font-size:19px;margin:0 0 10px}h2 button{background:#ecf5ff;color:#0058b0;font-size:14px}h2 button:hover{background:#d7eaff}
+dl{margin:0}dt{border-top:1px solid #e8eff6;padding-top:10px;font-size:13px;color:#50657d}dd{font-weight:600;margin:2px 0 10px;overflow-wrap:anywhere;white-space:pre-wrap}
+textarea{width:100%;height:13em;font:inherit}footer{margin:24px 4px;color:#50657d;font-size:14px}
+@media print{button,footer,#status{display:none}header{color:#061e3c;background:white}section{break-inside:avoid}}
+</style>
+<main>
+<header>
+<small>FRIGO FOOD DISTRIBUTION</small>
+<h1>Fișă operator</h1>
+<p id="info">Salvează atașamentul CSV din Thunderbird, apoi deschide-l aici sau trage-l peste pagină.</p>
+<input hidden id="file" type="file" accept=".csv,text/csv">
+<button id="open">Deschide CSV</button>
+<button id="all" hidden>Copiază tot</button>
+</header>
+<p id="status" role="status"></p>
+<textarea hidden aria-label="Text de copiat" readonly></textarea>
+<div id="cards"></div>
+<footer>Fișierul se citește local, fără încărcare pe internet. Închide fila după utilizare.</footer>
+</main>
+<script>
+const schemas = [["Tip transport", "Data încărcării", "Încărcare · localitate", "Încărcare · țară", "Încărcare · cod poștal", "Data livrării dorite", "Descărcare · localitate", "Descărcare · țară", "Descărcare · cod poștal", "Marfă", "Temperatură solicitată", "Paleți (buc.)", "Greutate (kg)", "Dimensiuni paleți", "Companie", "Persoană de contact", "Telefon", "E-mail", "Cerințe speciale", "Observații"], ["Companie", "Țara înregistrării", "Cod fiscal / TVA", "Vehicule (buc.)", "Tip vehicule", "Interval de temperatură", "Rute preferate", "Persoană de contact", "Telefon", "E-mail"]];
+const el = id => document.getElementById(id);
+const fallback = document.querySelector('textarea');
+async function copy(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    fallback.hidden=true;
+    el('status').textContent='Copiat. Poți lipi textul în mesaj sau în CRM.';
+  } catch {
+    fallback.hidden=false; fallback.value=text; fallback.select();
+    el('status').textContent='Text selectat. Apasă Ctrl+C sau ⌘C pentru copiere.';
+  }
+}
+function parse(text) {
+  const rows=[]; let value='', row=[], quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(c==='"'){
+      if(quoted && text[i+1]==='"'){ value+='"'; i++; }
+      else quoted=!quoted;
+    } else if(!quoted && (c===';' || c==='\n' || c==='\r')){
+      row.push(value); value='';
+      if(c!==';'){
+        rows.push(row); row=[];
+        if(c==='\r' && text[i+1]==='\n') i++;
+      }
+    } else value+=c;
+  }
+  if(row.length || value) rows.push([...row,value]);
+  if(quoted || rows.length!==2 || rows[0].length!==rows[1].length) throw Error();
+  return rows;
+}
+let generation=0;
+async function load(file) {
+  const token=++generation;
+  el('cards').replaceChildren(); el('all').hidden=true; el('all').onclick=null;
+  el('status').textContent=''; fallback.hidden=true; fallback.value='';
+  el('info').textContent=''; el('file').value=''; document.querySelector('h1').textContent='Fișă operator';
+  try {
+    if(!file || file.size>120000) throw Error();
+    const text=await file.text();
+    if(token!==generation) return;
+    const [headers,values]=parse(text);
+    const kind=schemas.findIndex(s=>JSON.stringify([...s,'Limba formularului'])===JSON.stringify(headers));
+    if(kind<0) throw Error();
+    const v=values.map(s=>s.replace(/^'(?=\s*[=+@-])/u,''));
+    document.querySelector('h1').textContent=kind?v[0]:v[2]+' → '+v[6];
+    el('info').textContent=kind?'Parteneriat · '+v[3]+' veh. · '+v[4]:[v[0],v[1],v[9],v[12]+' kg',v[10]].join('  ·  ');
+    const groups=kind?[['Companie',0,3],['Flotă și rute',3,7],['Contact',7,10]]:
+      [['Rută și program',0,9],['Marfă',9,14],['Contact',14,18],['Instrucțiuni',18,20]];
+    const blocks=[];
+    for(const [name,start,end] of groups){
+      const section=document.createElement('section'), heading=document.createElement('h2');
+      const list=document.createElement('dl'), button=document.createElement('button');
+      const lines=[];
+      for(let i=start;i<end;i++){
+        if(!v[i]) continue;
+        const key=document.createElement('dt'), data=document.createElement('dd');
+        key.textContent=headers[i]; data.textContent=v[i]; list.append(key,data);
+        lines.push(headers[i]+': '+v[i]);
+      }
+      if(!lines.length) continue;
+      heading.textContent=name; button.textContent='Copiază'; button.setAttribute('aria-label','Copiază: '+name);
+      button.onclick=()=>copy(lines.join('\n')); heading.append(button);
+      blocks.push(name.toUpperCase()+'\n'+lines.join('\n'));
+      section.append(heading,list); el('cards').append(section);
+    }
+    blocks.push('Limba formularului: '+v.at(-1));
+    el('all').hidden=false; el('all').onclick=()=>copy(blocks.join('\n\n'));
+    el('status').textContent='Formular '+v.at(-1)+' · '+file.name;
+  } catch { el('status').textContent='Alege un CSV original Frigo Food, cu o singură solicitare.'; }
+}
+el('open').onclick=()=>el('file').click();
+el('file').onchange=e=>load(e.target.files[0]);
+document.ondragover=e=>e.preventDefault();
+document.ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])};
+</script>
+</html>

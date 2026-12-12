@@ -67,3 +67,30 @@ for (const changes of [{ fleet: '0' }, { vehicle: 'other' }, { consent: false },
   assert.equal((await call({ ...partner, ...changes })).code, 400);
 }
 console.log('partner-check: all assertions passed');
+
+const formatted = (await call({ ...valid, notes: 'Rampă 2\nA & B <test>', temp: '0' })).payload.preview;
+assert.match(formatted.html, /Rampă 2<br>A &amp; B &lt;test&gt;/);
+assert.doesNotMatch(formatted.html, /Cod poștal|<test>/);
+assert.match(formatted.text, /solicitată: 0/);
+assert.match(application.payload.preview.text, /Semiremorcă frigorifică/);
+for (const mail of [formatted, application.payload.preview]) {
+  assert.match(mail.html, /Text pentru copiere/);
+  assert.match(mail.html, /href="tel:\+40700000000"/);
+  assert.match(mail.html, /href="mailto:ioana@example.test"/);
+  assert.ok(mail.text.includes('CONTACT\nCompania: ' + valid.company));
+}
+console.log('email layouts: all assertions passed');
+
+const { composeEmail, validate } = await import('../api/quote.js');
+const sample = composeEmail(validate({ ...valid, company: '=1+2', notes: 'Dock "4", A', person: 'Ana; Pop' }).data, 'ro');
+assert.match(sample.attachments[0].content, /"'=1\+2"/);
+assert.ok(sample.attachments[0].content.includes('"Dock ""4"", A"'));
+assert.ok(sample.attachments[1].content.includes('FN:Ana\\; Pop\r\n'));
+assert.deepEqual(ok.payload.preview.attachments.map((a) => a.filename), ['oferta.csv', 'contact.vcf']);
+assert.deepEqual(application.payload.preview.attachments.map((a) => a.filename), ['partener.csv', 'contact.vcf']);
+console.log('contact imports: all assertions passed');
+const localCsv = composeEmail(validate({ ...valid, weight: '1200.50', notes: 'A;B' }).data, 'ro').attachments[0].content;
+assert.ok(localCsv.startsWith('\uFEFF"Tip transport";"Data încărcării";"Încărcare · localitate"'));
+assert.ok(localCsv.includes('"1200,50"') && localCsv.includes('"A;B"'));
+assert.ok(formatted.html.includes('user-select:all'));
+console.log('RO CSV: all assertions passed');
