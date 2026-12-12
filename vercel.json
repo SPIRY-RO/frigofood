@@ -3,6 +3,11 @@
   "outputDirectory": "public",
   "headers": [
     {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "frigofood.vercel.app" }],
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
+    },
+    {
       "source": "/(css|js|brand)/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }]
     },

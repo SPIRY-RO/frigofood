@@ -1,6 +1,48 @@
 {
-  "_note": "Questions shown on the home page (general) and on every route page (route). Each answer is also published as FAQPage structured data, so keep it identical to what the page says and never promise transit times, fixed temperatures or tracking. Tokens filled by build.mjs: {countries}, {country}, {countryIn}, {availability}, {cities}.",
+  "_note": "Questions shown on the home page (general), on the partnership page (carrier) and on every route page (route). Each answer is also published as FAQPage structured data, so keep it identical to what the page says and never promise transit times, fixed temperatures or tracking. Tokens filled by build.mjs: {countries}, {country}, {countryIn}, {availability}, {cities}.",
+  "carrier": [
+    {
+      "q": {
+        "ro": "Pot deveni partener dacă am un singur camion frigorific?",
+        "en": "Can I apply with just one refrigerated truck?"
+      },
+      "a": {
+        "ro": "Da. Primim cereri și de la firme cu 1 până la 5 camioane. Contează rutele pe care ai capacitate, echipamentul și temperaturile pe care le poți asigura.",
+        "en": "Yes. We welcome applications from fleets of 1 to 5 trucks. We look at your available routes, equipment and temperature range."
+      }
+    },
+    {
+      "q": {
+        "ro": "Cum semnalez că am nevoie de marfă la retur?",
+        "en": "How do I request return loads?"
+      },
+      "a": {
+        "ro": "În câmpul „Rute preferate”, indică locul unde descarci, destinația dorită și zilele în care ai capacitate. De exemplu: Rotterdam către Arad, joi sau vineri.",
+        "en": "Under “Preferred routes”, tell us where you unload, where you want to go next and when you have capacity. For example: Rotterdam to Arad on Thursday or Friday."
+      }
+    },
+    {
+      "q": {
+        "ro": "Înscrierea garantează curse regulate?",
+        "en": "Does registration guarantee regular loads?"
+      },
+      "a": {
+        "ro": "Nu. Verificăm compatibilitatea cu solicitările clienților și documentele relevante. Tariful, programul și condițiile se stabilesc separat pentru fiecare cursă.",
+        "en": "No. We check the fit with customer requests and review the relevant documents. Rates, schedules and terms are agreed for each load."
+      }
+    }
+  ],
   "general": [
+    {
+      "q": {
+        "ro": "Cum se calculează prețul unui transport frigorific?",
+        "en": "What determines the price of refrigerated transport?"
+      },
+      "a": {
+        "ro": "Oferta depinde de traseu, datele de încărcare și livrare, temperatura solicitată, greutate și spațiul ocupat. Pentru a compara FTL cu grupajul, trimite numărul și dimensiunile paleților și precizează dacă programările sunt flexibile.",
+        "en": "Rates depend on the route, collection and delivery dates, temperature, weight and space required. To compare FTL and groupage, send the pallet count and dimensions and tell us whether appointments are flexible."
+      }
+    },
     {
       "q": { "ro": "Ce este Frigo Food Distribution?", "en": "What is Frigo Food Distribution?" },
       "a": {

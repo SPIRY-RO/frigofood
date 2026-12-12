@@ -48,3 +48,10 @@ go to the quote inbox (default office@frigofood.ro) with Costi in the subject.
 Build the Apache copy with SITE_BASE=https://www.frigofood.ro node build.mjs
 (or substitute the public origin without trailing slash). Include sitemap.xml,
 robots.txt, llms.txt, css/carriers.jpg and both languages. Test delivery after setup.
+
+### Search and AI visibility
+- www.frigofood.ro is canonical. The frigofood.vercel.app review host has a Vercel-only noindex header. Never copy this header to Apache. Use HTTPS at the public origin.
+- Before packaging: node build.mjs && node scripts/seo-check.mjs. After Apache upload, check both carrier URLs, robots, logo and sitemap over HTTPS. Confirm the host or CDN does not challenge legitimate search crawlers. Do not copy preview redirects.
+- The owner can verify the domain via DNS in Google Search Console and Bing Webmaster Tools, then submit https://www.frigofood.ro/sitemap.xml. Only run npm run indexnow after the new public sitemap is live and the owner approves. Check actual indexed URLs, impressions and citations separately.
+- Optional offline report: node scripts/ai-traffic.mjs < access.log (Apache Combined format). Counts page requests from known referrers and self-reported crawler agents separately. Not unique visitors, authenticated bots or proof of indexing. No browser trackers. Do not publish logs.
+- Add only confirmed company profiles, approved customer references, original images and current documents. Route examples are illustrative, not completed deliveries or schedules.

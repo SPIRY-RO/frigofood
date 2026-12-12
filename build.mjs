@@ -9,7 +9,8 @@ const require = createRequire(import.meta.url);
 const SITE = JSON.parse(readFileSync('data/site.json', 'utf8'));
 const { pages: PAGES, contact: C, routes: ROUTES } = SITE;
 // SITE_BASE overrides the address for one build (the classic-hosting copy is built for www.frigofood.ro).
-const BASE = process.env.SITE_BASE || SITE.base;
+const BASE = new URL(process.env.SITE_BASE || SITE.base).origin;
+const EXAMPLES = JSON.parse(readFileSync('data/route-examples.json', 'utf8'));
 const OUT = 'public';
 const LANGS = ['ro', 'en'];
 // CSS and JS are cached for an hour (vercel.json); the version makes each deploy fetch fresh copies.
@@ -258,6 +259,7 @@ function headExtras(lang, page, title, desc, indexable) {
     contact: { company: C.company, phones: C.phones.map((p) => ({ label: p, href: tel(p) })), email: C.email },
   };
   const seo = indexable ? `
+  <meta name="robots" content="max-image-preview:large">
   <link rel="canonical" href="${abs(lang)}">
   <link rel="alternate" hreflang="ro" href="${abs('ro')}">
   <link rel="alternate" hreflang="en" href="${abs('en')}">
@@ -274,6 +276,8 @@ function headExtras(lang, page, title, desc, indexable) {
   <meta property="og:description" content="${desc}">
   <meta property="og:url" content="${abs(lang)}">
   <meta property="og:image" content="${BASE}/brand/social/og-image.png">
+  <meta property="og:image:alt" content="Frigo Food Distribution">
+  <meta property="og:locale:alternate" content="${lang === 'en' ? 'ro_RO' : 'en_GB'}">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -328,7 +332,7 @@ function orgData(lang) {
     name: 'Frigo Food Distribution',
     legalName: C.company,
     alternateName: 'Frigo Food',
-    url: `${BASE}${url('index.html', lang)}`,
+    url: BASE + '/',
     logo: `${BASE}/brand/logo/ffd-logo-horizontal.png`,
     image: `${BASE}/brand/social/og-image.png`,
     description: t('Casă de expediții din Pantelimon, Ilfov, care organizează transport rutier internațional cu temperatură controlată (FTL și grupaj) pentru produse alimentare refrigerate și congelate, între România și Europa, prin transportatori parteneri.',
@@ -338,13 +342,51 @@ function orgData(lang) {
     identifier: C.euid,
     email: C.email,
     telephone: C.phones.map((p) => p.replace(/\s/g, '')),
-    address: { '@type': 'PostalAddress', streetAddress: 'Șoseaua Cernica nr. 278', addressLocality: C.city, addressRegion: 'Ilfov', addressCountry: 'RO' },
+    address: { '@type': 'PostalAddress', streetAddress: C.street, addressLocality: C.city, addressRegion: 'Ilfov', addressCountry: 'RO' },
     contactPoint: C.phones.map((p) => ({ '@type': 'ContactPoint', contactType: 'sales', telephone: p.replace(/\s/g, ''), email: C.email, availableLanguage: ['ro', 'en'] })),
-    areaServed: [ROUTES.hub, ...ROUTES.countries].map((x) => ({ '@type': 'Country', name: x.en })),
+    areaServed: [ROUTES.hub, ...ROUTES.countries].map((x) => ({ '@type': 'Country', name: x[lang] })),
     knowsAbout: ['refrigerated transport', 'temperature-controlled road freight', 'FTL', 'refrigerated groupage', 'food logistics', 'transport frigorific', 'grupaj frigorific'],
     makesOffer: [['transport-ftl.html', t('Transport frigorific FTL', 'Refrigerated FTL transport')], ['grupaj-frigorific.html', t('Grupaj frigorific', 'Refrigerated groupage')]]
-      .map(([p, name]) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name, url: `${BASE}${url(p, lang)}` } })),
+      .map(([p, name]) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name, '@id': BASE + url(p, lang) + '#service', url: BASE + url(p, lang) } })),
   };
+}
+
+function pageGraph(page, lang, title, description) {
+  const t = tr(lang);
+  const here = BASE + url(page, lang);
+  const org = { '@id': ORG_ID };
+  const website = { '@id': BASE + '/#website' };
+  const kind = { 'despre-noi.html': 'AboutPage', 'contact.html': 'ContactPage', 'rute.html': 'CollectionPage' };
+  const current = {
+    '@type': kind[page] || 'WebPage', '@id': here + '#webpage', url: here,
+    name: title, description, inLanguage: lang, isPartOf: website, publisher: org,
+  };
+  const graph = [current, { ...website, '@type': 'WebSite', url: BASE + '/',
+    name: 'Frigo Food Distribution', publisher: org, inLanguage: LANGS }];
+  if (['index.html', 'despre-noi.html', 'contact.html'].includes(page)) {
+    const { '@context': context, ...company } = orgData(lang);
+    graph.push(company);
+    current.about = org;
+  } else {
+    graph.push({ ...org, '@type': 'Organization', name: 'Frigo Food Distribution', url: BASE + '/' });
+  }
+  if (page === 'devino-partener.html') {
+    current.audience = { '@type': 'BusinessAudience', audienceType:
+      t('Transportatori frigorifici europeni', 'European refrigerated road carriers') };
+  }
+  if (page === 'rute.html') {
+    current.mainEntity = { '@type': 'ItemList', itemListElement: ROUTES.countries.map((c, i) => ({
+      '@type': 'ListItem', position: i + 1, name: c[lang] + ' ⇄ ' + ROUTES.hub[lang], url: BASE + c.page[lang],
+    })) };
+  }
+  if (ROUTE_PAGES[page]) current.mainEntity = { '@id': here + '#service' };
+  if (['transport-ftl.html', 'grupaj-frigorific.html'].includes(page)) {
+    const name = page === 'transport-ftl.html' ? t('Transport frigorific FTL', 'Refrigerated FTL transport')
+      : t('Grupaj frigorific', 'Refrigerated groupage');
+    current.mainEntity = { '@type': 'Service', '@id': here + '#service', name, serviceType: name,
+      description, provider: org, url: here, areaServed: orgData(lang).areaServed };
+  }
+  return ld({ '@context': 'https://schema.org', '@graph': graph });
 }
 
 function routeSource(c) {
@@ -366,10 +408,10 @@ function routeSource(c) {
     const t = tr(lang);
     const name = t(`Transport frigorific ${c.ro} ⇄ România`, `Refrigerated transport ${c.en} ⇄ Romania`);
     return { '@context': 'https://schema.org', '@graph': [
-      { '@type': 'Service', name, serviceType: t('Transport rutier frigorific internațional', 'International refrigerated road transport'),
+      { '@type': 'Service', '@id': BASE + c.page[lang] + '#service', name, serviceType: t('Transport rutier frigorific internațional', 'International refrigerated road transport'),
         description: t(`Import și export de produse alimentare refrigerate și congelate între ${c.ro} și România.`, `Imports and exports of chilled and frozen food between ${theEn(c)} and Romania.`),
         provider: { '@id': ORG_ID, '@type': 'Organization', name: 'Frigo Food Distribution' },
-        areaServed: [{ '@type': 'Country', name: c.en }, { '@type': 'Country', name: 'Romania' }],
+        areaServed: [{ '@type': 'Country', name: c[lang] }, { '@type': 'Country', name: H[lang] }],
         url: `${BASE}${c.page[lang]}` },
       { '@type': 'BreadcrumbList', itemListElement: [
         [t('Acasă', 'Home'), url('index.html', lang)], [t('Rute', 'Routes'), url('rute.html', lang)], [name, c.page[lang]],
@@ -452,7 +494,11 @@ function routeSource(c) {
       </div>
     </section>
 
-    ${faqSection(FAQ.route, c)}
+    ${faqSection([{
+      q: { ro: `Exemplu de solicitare: ce detalii ajută pe ruta ${c.ro} ⇄ România?`,
+        en: `Sample enquiry: what details help on the ${c.en} ⇄ Romania route?` },
+      a: { ro: EXAMPLES[c.code][0], en: EXAMPLES[c.code][1] },
+    }, ...FAQ.route], c)}
 
     <section class="section section--ice">
       <div class="wrap">
@@ -479,8 +525,8 @@ const attr = (html, name) => (html.match(new RegExp(`\\s${name}="([^"]*)"`)) || 
 function buildPage(page, lang) {
   // Phone placeholders go first: they may sit inside the title, description or JSON-LD.
   let html = (ROUTE_PAGES[page] ? routeSource(ROUTE_PAGES[page]) : readFileSync(page, 'utf8'))
-    .replace('<!--ff:faq-->', () => faqSection(FAQ.general))
-    .replace('<!--ff:org-->', () => ld(orgData('ro'), 'ro') + ld(orgData('en'), 'en'))
+    .replace('<!--ff:faq-->', () => faqSection(page === 'devino-partener.html' ? FAQ.carrier : FAQ.general))
+    .replace(/<!--ff:(company|cui|euid|street)-->/g, (_, key) => C[key])
     .replace(/<!--ff:base-->/g, BASE)
     .replace(/<!--ff:phones-->/g, phoneLinks())
     .replace(/<!--ff:phones-text-->/g, C.phones.join(', '))
@@ -500,17 +546,9 @@ function buildPage(page, lang) {
   }
   const title = html.match(/<title>([^<]*)<\/title>/)[1];
   const desc = (html.match(/<meta name="description" content="([^"]*)">/) || [])[1] || '';
-  if (page === 'devino-partener.html') {
-    html = html.replace('</head>', ld({
-      '@context': 'https://schema.org', '@type': 'WebPage', name: title,
-      description: desc, inLanguage: lang, url: BASE + url(page, lang),
-      publisher: { '@id': ORG_ID, '@type': 'Organization', name: C.company },
-      audience: { '@type': 'BusinessAudience', audienceType: lang === 'ro'
-        ? 'Transportatori frigorifici europeni' : 'European refrigerated road carriers' },
-    }) + '\n</head>');
-  }
   const indexable = !/name="robots" content="noindex"/.test(html);
   html = html
+    .replace('</head>', () => (indexable ? pageGraph(page, lang, title, desc) : '') + '\n</head>')
     .replace('<!--ff:head-->', headExtras(lang, page, title, desc, indexable && page !== '404.html'))
     .replace('<div id="site-header"></div>', header(lang, page))
     .replace('<div id="site-footer"></div>', footer(lang))
@@ -579,7 +617,12 @@ ${listed.flatMap((p) => LANGS.map((l) => `  <url><loc>${BASE}${url(p, l)}</loc>$
 // AI search and assistant crawlers are named explicitly: a bot that matches its own group ignores the * group.
 const AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User',
   'Google-Extended', 'Applebot-Extended', 'Bingbot', 'DuckAssistBot', 'meta-externalagent', 'MistralAI-User', 'CCBot'];
-writeFileSync(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\nDisallow: /brand/\n\n${AI_BOTS.map((b) => `User-agent: ${b}`).join('\n')}\nAllow: /\nDisallow: /brand/\n\nSitemap: ${BASE}/sitemap.xml\n`);
+const crawlRules = `Allow: /
+Disallow: /brand/
+Allow: /brand/logo/
+Allow: /brand/social/og-image.png
+Disallow: /api/`;
+writeFileSync(`${OUT}/robots.txt`, `User-agent: *\n${crawlRules}\n\n${AI_BOTS.map((b) => `User-agent: ${b}`).join('\n')}\n${crawlRules}\n\nSitemap: ${BASE}/sitemap.xml\n`);
 
 // llms.txt: a plain summary of the company and every page, for AI assistants (https://llmstxt.org).
 const link = (p, lang, title) => `- [${title}](${BASE}${url(p, lang)})`;
@@ -616,8 +659,12 @@ ${link('transport-ftl.html', 'ro', 'Transport frigorific FTL')}
 ${link('grupaj-frigorific.html', 'ro', 'Grupaj frigorific')}
 ${link('rute.html', 'ro', 'Rute')}
 ${link('devino-partener.html', 'ro', 'Devino partener: înscriere transportatori frigorifici europeni')}
+${link('despre-noi.html', 'ro', 'Despre noi și date de identificare')}
 ${link('contact.html', 'ro', 'Contact și cerere de ofertă')}
 ${ROUTES.countries.map((c) => link(c.file, 'ro', `Transport frigorific ${c.ro} ⇄ România`)).join('\n')}
+
+## Carrier applications
+${FAQ.carrier.map((i) => `**${i.q.en}**\n${i.a.en}`).join('\n\n')}
 
 ## FAQ
 ${faqText('en')}

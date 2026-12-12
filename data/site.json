@@ -1,5 +1,5 @@
 {
-  "base": "https://frigofood.vercel.app",
+  "base": "https://www.frigofood.ro",
   "pages": {
     "index.html": "index.html",
     "transport-ftl.html": "ftl-transport.html",

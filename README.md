@@ -38,7 +38,7 @@ python3 -m http.server 8800 -d public
 
 - **Routes:** `data/site.json` → `routes.countries`. Each country needs its ISO numeric `id` (for the map) and map coordinates. `onRequest: true` shows "La cerere".
 - **Company and contact data:** `data/site.json` → `contact`. `phones` is a list; every number appears in the top strip, mobile menu, mobile "Sună" button, footer, CTA band, contact page, privacy page and structured data. Pages can print the list with `<!--ff:phones-->` (links) or `<!--ff:phones-text-->` (plain text).
-- **Domain:** `data/site.json` → `base`. Switch to `https://www.frigofood.ro` once the domain points to Vercel (canonical tags, hreflang and sitemap follow).
+- **Domain:** `data/site.json` → `base`. The public origin is https://www.frigofood.ro on both builds. Vercel review URLs are not a second indexing target.
 - **Photos:** Unsplash stand-ins; replace with real company photos when available.
 
 ## Quote form and email
